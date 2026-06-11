@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>복리 시뮬레이터 — 경제적 자유 도달 계산기</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&family=Noto+Serif+KR:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0b1526;
+  --bg-2:#101e35;
+  --panel:#13243f;
+  --panel-2:#0e1c33;
+  --line:rgba(140,170,215,0.14);
+  --txt:#e8eef8;
+  --txt-2:#9fb2cd;
+  --txt-3:#5f7494;
+  --gold:#e3b454;
+  --gold-soft:rgba(227,180,84,0.14);
+  --teal:#4fd1b5;
+  --teal-soft:rgba(79,209,181,0.12);
+  --blue:#5b8def;
+  --red:#e87461;
+  --serif:'Noto Serif KR',serif;
+  --sans:'Noto Sans KR',sans-serif;
+  --mono:'IBM Plex Mono',monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  font-family:var(--sans);
+  background:
+    radial-gradient(1200px 600px at 80% -10%, rgba(91,141,239,0.10), transparent 60%),
+    radial-gradient(900px 500px at -10% 110%, rgba(79,209,181,0.07), transparent 60%),
+    var(--bg);
+  color:var(--txt);
+  min-height:100vh;
+  line-height:1.6;
+  padding:clamp(16px,4vw,48px);
+}
+.wrap{max-width:1080px;margin:0 auto}
+
+/* ── 헤더 ── */
+header{margin-bottom:28px}
+.eyebrow{
+  font-family:var(--mono);font-size:11px;letter-spacing:.22em;
+  color:var(--gold);text-transform:uppercase;margin-bottom:10px;
+  display:flex;align-items:center;gap:10px;
+}
+.eyebrow::after{content:'';flex:0 0 48px;height:1px;background:linear-gradient(90deg,var(--gold),transparent)}
+h1{
+  font-family:var(--serif);font-weight:700;
+  font-size:clamp(24px,4vw,38px);line-height:1.25;letter-spacing:-0.01em;
+}
+h1 em{font-style:normal;color:var(--gold)}
+.sub{color:var(--txt-2);font-size:14px;margin-top:8px;font-weight:300}
+
+/* ── 레이아웃 ── */
+.grid{display:grid;grid-template-columns:340px 1fr;gap:20px;align-items:start}
+@media(max-width:860px){.grid{grid-template-columns:1fr}}
+
+.panel{
+  background:linear-gradient(180deg,var(--panel),var(--panel-2));
+  border:1px solid var(--line);
+  border-radius:14px;
+  padding:22px 22px 18px;
+}
+.panel-label{
+  font-family:var(--mono);font-size:10px;letter-spacing:.18em;
+  color:var(--txt-3);text-transform:uppercase;margin-bottom:18px;
+}
+
+/* ── 입력 컨트롤 ── */
+.ctrl{margin-bottom:22px}
+.ctrl:last-child{margin-bottom:6px}
+.ctrl-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+.ctrl-name{font-size:13px;color:var(--txt-2);font-weight:400}
+.ctrl-val{
+  font-family:var(--mono);font-size:16px;font-weight:600;color:var(--txt);
+  background:rgba(255,255,255,0.04);padding:1px 10px;border-radius:6px;
+  border:1px solid var(--line);
+}
+.ctrl-val.gold{color:var(--gold)}
+input[type=range]{
+  -webkit-appearance:none;appearance:none;width:100%;height:4px;border-radius:4px;
+  background:linear-gradient(90deg,var(--gold) var(--fill,50%),rgba(255,255,255,0.10) var(--fill,50%));
+  outline:none;cursor:pointer;
+}
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;appearance:none;width:18px;height:18px;border-radius:50%;
+  background:var(--gold);border:3px solid var(--bg);
+  box-shadow:0 0 0 1px var(--gold),0 2px 10px rgba(227,180,84,0.45);
+  transition:transform .12s;
+}
+input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.15)}
+input[type=range]::-moz-range-thumb{
+  width:16px;height:16px;border-radius:50%;background:var(--gold);
+  border:3px solid var(--bg);box-shadow:0 0 0 1px var(--gold);cursor:pointer;
+}
+input[type=range]:focus-visible{outline:2px solid var(--gold);outline-offset:6px}
+.ctrl-range{display:flex;justify-content:space-between;font-family:var(--mono);font-size:10px;color:var(--txt-3);margin-top:6px}
+
+.divider{height:1px;background:var(--line);margin:20px 0}
+.note{
+  font-size:11.5px;color:var(--txt-3);line-height:1.7;
+  border-left:2px solid var(--gold);padding-left:10px;margin-top:14px;
+}
+.note b{color:var(--txt-2);font-weight:500}
+
+/* ── 결과 배너 ── */
+.banner{
+  display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+  background:linear-gradient(90deg,var(--gold-soft),transparent 70%);
+  border:1px solid rgba(227,180,84,0.35);
+  border-radius:12px;padding:14px 18px;margin-bottom:16px;
+}
+.banner.fail{
+  background:linear-gradient(90deg,rgba(232,116,97,0.10),transparent 70%);
+  border-color:rgba(232,116,97,0.35);
+}
+.banner-icon{
+  width:38px;height:38px;border-radius:50%;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;font-size:17px;
+  background:var(--gold-soft);border:1px solid rgba(227,180,84,0.4);
+}
+.banner.fail .banner-icon{background:rgba(232,116,97,0.12);border-color:rgba(232,116,97,0.4)}
+.banner-main{font-family:var(--serif);font-size:clamp(15px,2.4vw,19px);font-weight:600}
+.banner-main b{color:var(--gold)}
+.banner.fail .banner-main b{color:var(--red)}
+.banner-sub{font-size:12px;color:var(--txt-2);width:100%;padding-left:52px;margin-top:-4px}
+@media(max-width:560px){.banner-sub{padding-left:0}}
+
+/* ── 차트 ── */
+.chart-box{position:relative;width:100%}
+canvas{display:block;width:100%;border-radius:8px}
+.legend{display:flex;gap:18px;flex-wrap:wrap;margin-top:12px;font-size:11.5px;color:var(--txt-2)}
+.legend span{display:flex;align-items:center;gap:7px}
+.dot{width:9px;height:9px;border-radius:3px;flex-shrink:0}
+
+.tooltip{
+  position:absolute;pointer-events:none;opacity:0;transition:opacity .12s;
+  background:#0a1322;border:1px solid var(--line);border-radius:9px;
+  padding:9px 13px;font-size:12px;min-width:150px;z-index:5;
+  box-shadow:0 8px 28px rgba(0,0,0,0.5);
+}
+.tooltip .tt-year{font-family:var(--mono);font-size:10px;color:var(--gold);letter-spacing:.1em;margin-bottom:3px}
+.tooltip .tt-row{display:flex;justify-content:space-between;gap:14px;color:var(--txt-2)}
+.tooltip .tt-row b{font-family:var(--mono);color:var(--txt);font-weight:500}
+
+/* ── 스탯 카드 ── */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:18px}
+@media(max-width:700px){.stats{grid-template-columns:repeat(2,1fr)}}
+.stat{
+  background:rgba(255,255,255,0.025);border:1px solid var(--line);
+  border-radius:11px;padding:13px 15px;
+}
+.stat-label{font-size:11px;color:var(--txt-3);margin-bottom:5px;display:flex;align-items:center;gap:6px}
+.stat-num{font-family:var(--mono);font-size:clamp(15px,2vw,19px);font-weight:600;letter-spacing:-0.01em}
+.stat-num.gold{color:var(--gold)}
+.stat-num.teal{color:var(--teal)}
+.stat-sub{font-size:10.5px;color:var(--txt-3);margin-top:3px}
+
+footer{
+  margin-top:26px;font-size:11px;color:var(--txt-3);
+  border-top:1px solid var(--line);padding-top:14px;line-height:1.8;
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="eyebrow">Compound Interest Simulator</div>
+  <h1>복리는 언제 나를<br><em>자유</em>롭게 하는가</h1>
+  <p class="sub">현재 자산과 저축 습관, 수익률 하나가 도달 시점을 몇 년씩 움직입니다. 슬라이더를 직접 움직여 확인하세요.</p>
+</header>
+
+<div class="grid">
+
+  <!-- 입력 패널 -->
+  <aside class="panel">
+    <div class="panel-label">Assumptions — 나의 조건</div>
+
+    <div class="ctrl">
+      <div class="ctrl-head"><span class="ctrl-name">현재 자산</span><span class="ctrl-val" id="vAsset"></span></div>
+      <input type="range" id="rAsset" min="0" max="200000" step="1000" value="30000" aria-label="현재 자산">
+      <div class="ctrl-range"><span>0</span><span>20억</span></div>
+    </div>
+
+    <div class="ctrl">
+      <div class="ctrl-head"><span class="ctrl-name">월 저축액</span><span class="ctrl-val" id="vSave"></span></div>
+      <input type="range" id="rSave" min="0" max="1000" step="10" value="200" aria-label="월 저축액">
+      <div class="ctrl-range"><span>0</span><span>1,000만</span></div>
+    </div>
+
+    <div class="ctrl">
+      <div class="ctrl-head"><span class="ctrl-name">연 수익률 (세후)</span><span class="ctrl-val gold" id="vRate"></span></div>
+      <input type="range" id="rRate" min="0" max="15" step="0.5" value="7" aria-label="연 수익률">
+      <div class="ctrl-range"><span>0%</span><span>15%</span></div>
+    </div>
+
+    <div class="ctrl">
+      <div class="ctrl-head"><span class="ctrl-name">시뮬레이션 기간</span><span class="ctrl-val" id="vYears"></span></div>
+      <input type="range" id="rYears" min="5" max="40" step="1" value="25" aria-label="기간">
+      <div class="ctrl-range"><span>5년</span><span>40년</span></div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="ctrl">
+      <div class="ctrl-head"><span class="ctrl-name">목표 — 월 생활비</span><span class="ctrl-val" id="vSpend"></span></div>
+      <input type="range" id="rSpend" min="100" max="2000" step="50" value="500" aria-label="은퇴 후 월 생활비">
+      <div class="ctrl-range"><span>100만</span><span>2,000만</span></div>
+    </div>
+
+    <div class="note">
+      <b>4% 룰</b> 기준 — 연 생활비의 25배가 모이면 자산 수익만으로 생활이 가능하다고 봅니다.
+      목표 자산: <b id="vTarget"></b>
+    </div>
+  </aside>
+
+  <!-- 결과 패널 -->
+  <section class="panel">
+    <div class="panel-label">Projection — 자산 곡선</div>
+
+    <div class="banner" id="banner">
+      <div class="banner-icon" id="bannerIcon">🏁</div>
+      <div class="banner-main" id="bannerMain"></div>
+      <div class="banner-sub" id="bannerSub"></div>
+    </div>
+
+    <div class="chart-box">
+      <canvas id="chart" height="380" role="img" aria-label="연도별 자산 성장 곡선"></canvas>
+      <div class="tooltip" id="tooltip"></div>
+    </div>
+
+    <div class="legend">
+      <span><i class="dot" style="background:var(--gold)"></i>총 자산</span>
+      <span><i class="dot" style="background:var(--blue)"></i>납입 원금 누계</span>
+      <span><i class="dot" style="background:var(--teal);opacity:.7"></i>복리 수익 (사이 면적)</span>
+      <span><i class="dot" style="background:transparent;border:1px dashed var(--red);border-radius:0;height:1px;width:14px;margin-top:4px"></i>목표 자산선</span>
+    </div>
+
+    <div class="stats">
+      <div class="stat">
+        <div class="stat-label">최종 자산</div>
+        <div class="stat-num gold" id="sFinal"></div>
+        <div class="stat-sub" id="sFinalSub"></div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">총 납입 원금</div>
+        <div class="stat-num" id="sPrincipal"></div>
+        <div class="stat-sub">초기 자산 + 저축 누계</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">복리가 번 돈</div>
+        <div class="stat-num teal" id="sGain"></div>
+        <div class="stat-sub" id="sGainSub"></div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">자산 2배 주기</div>
+        <div class="stat-num" id="sDouble"></div>
+        <div class="stat-sub">72의 법칙 기준</div>
+      </div>
+    </div>
+
+    <footer>
+      ※ 본 시뮬레이션은 세후 수익률 고정·월복리 가정의 단순 모델입니다. 인플레이션, 세제 변화, 수익률 변동성은 반영되지 않으며 투자 권유가 아닙니다.
+    </footer>
+  </section>
+</div>
+</div>
+
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  const ranges = { asset:$('rAsset'), save:$('rSave'), rate:$('rRate'), years:$('rYears'), spend:$('rSpend') };
+  const canvas = $('chart'), ctx = canvas.getContext('2d');
+  const tooltip = $('tooltip');
+  const startYear = new Date().getFullYear();
+  let model = null, hoverIdx = -1;
+
+  // ── 금액 포맷 (만원 단위 입력) ──
+  function fmtMoney(man){
+    if (man >= 10000){
+      const eok = man/10000;
+      return (eok >= 100 ? Math.round(eok).toLocaleString() : (Math.round(eok*10)/10).toLocaleString()) + '억';
+    }
+    return Math.round(man).toLocaleString() + '만';
+  }
+  function fmtMoneyFull(man){
+    const eok = Math.floor(man/10000), rest = Math.round(man%10000);
+    if (eok>0 && rest>0) return eok.toLocaleString()+'억 '+rest.toLocaleString()+'만원';
+    if (eok>0) return eok.toLocaleString()+'억원';
+    return rest.toLocaleString()+'만원';
+  }
+
+  // ── 계산 ──
+  function compute(){
+    const P0 = +ranges.asset.value;          // 만원
+    const m  = +ranges.save.value;           // 만원/월
+    const r  = +ranges.rate.value/100;
+    const Y  = +ranges.years.value;
+    const spend = +ranges.spend.value;       // 만원/월
+    const target = spend*12*25;              // 4% 룰
+
+    const mr = Math.pow(1+r, 1/12) - 1;      // 월복리 환산
+    let bal = P0, prin = P0;
+    const total=[bal], principal=[prin];
+    let fiMonth = (bal>=target) ? 0 : -1;
+
+    for(let mo=1; mo<=Y*12; mo++){
+      bal = bal*(1+mr) + m;
+      prin += m;
+      if (fiMonth<0 && bal>=target) fiMonth = mo;
+      if (mo%12===0){ total.push(bal); principal.push(prin); }
+    }
+    return { P0,m,r,Y,spend,target,total,principal,fiMonth,
+             final:total[total.length-1], finalPrin:principal[principal.length-1] };
+  }
+
+  // ── UI 갱신 ──
+  function updateLabels(d){
+    $('vAsset').textContent = fmtMoney(+ranges.asset.value);
+    $('vSave').textContent  = (+ranges.save.value).toLocaleString()+'만';
+    $('vRate').textContent  = (+ranges.rate.value).toFixed(1)+'%';
+    $('vYears').textContent = ranges.years.value+'년';
+    $('vSpend').textContent = (+ranges.spend.value).toLocaleString()+'만';
+    $('vTarget').textContent= fmtMoneyFull(d.target);
+
+    Object.values(ranges).forEach(r=>{
+      const pct = (r.value - r.min)/(r.max - r.min)*100;
+      r.style.setProperty('--fill', pct+'%');
+    });
+
+    const banner = $('banner');
+    if (d.fiMonth >= 0){
+      const yrs = Math.floor(d.fiMonth/12), mos = d.fiMonth%12;
+      const when = yrs===0 && mos===0 ? '이미 도달' :
+        (startYear + Math.ceil(d.fiMonth/12)) + '년';
+      banner.classList.remove('fail');
+      $('bannerIcon').textContent = '🏁';
+      $('bannerMain').innerHTML = d.fiMonth===0
+        ? '이미 <b>경제적 자유</b> 기준을 충족했습니다'
+        : '경제적 자유 도달 — <b>'+when+'</b> <span style="font-size:.75em;color:var(--txt-2);font-family:var(--sans);font-weight:400">('+yrs+'년 '+mos+'개월 후)</span>';
+      $('bannerSub').textContent = '목표 '+fmtMoneyFull(d.target)+' — 이후 연 4% 인출로 월 '+d.spend.toLocaleString()+'만원 생활비 충당 가정';
+    } else {
+      banner.classList.add('fail');
+      $('bannerIcon').textContent = '⏳';
+      const gap = d.target - d.final;
+      $('bannerMain').innerHTML = '기간 내 <b>미도달</b> — '+fmtMoney(gap)+'원 부족';
+      $('bannerSub').textContent = '수익률·저축액·기간 중 하나를 조정해 보세요. 작은 변화가 곡선의 끝을 크게 바꿉니다.';
+    }
+
+    $('sFinal').textContent = fmtMoney(d.final);
+    $('sFinalSub').textContent = (startYear+d.Y)+'년 기준';
+    $('sPrincipal').textContent = fmtMoney(d.finalPrin);
+    const gain = d.final - d.finalPrin;
+    $('sGain').textContent = fmtMoney(gain);
+    $('sGainSub').textContent = d.finalPrin>0 ? '원금의 '+(gain/d.finalPrin*100).toFixed(0)+'%' : '—';
+    $('sDouble').textContent = d.r>0 ? (72/(d.r*100)).toFixed(1)+'년' : '∞';
+  }
+
+  // ── 차트 ──
+  function resizeCanvas(){
+    const dpr = window.devicePixelRatio||1;
+    const w = canvas.clientWidth;
+    const h = window.innerWidth<700 ? 300 : 380;
+    canvas.width = w*dpr; canvas.height = h*dpr;
+    canvas.style.height = h+'px';
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    return {w,h};
+  }
+
+  function draw(d){
+    const {w,h} = resizeCanvas();
+    ctx.clearRect(0,0,w,h);
+    const pad = {l:8, r:14, t:22, b:30};
+    const cw = w-pad.l-pad.r, ch = h-pad.t-pad.b;
+    const n = d.total.length;
+    const maxV = Math.max(d.target*1.06, ...d.total)*1.04;
+    const X = i => pad.l + cw*(i/(n-1));
+    const Yv = v => pad.t + ch*(1 - v/maxV);
+
+    // 그리드
+    ctx.strokeStyle='rgba(140,170,215,0.08)'; ctx.lineWidth=1;
+    ctx.fillStyle='rgba(159,178,205,0.55)';
+    ctx.font='10px "IBM Plex Mono",monospace'; ctx.textAlign='left';
+    for(let g=0; g<=4; g++){
+      const v = maxV*g/4, y = Yv(v);
+      ctx.beginPath(); ctx.moveTo(pad.l,y); ctx.lineTo(w-pad.r,y); ctx.stroke();
+      if (g>0) ctx.fillText(fmtMoney(v), pad.l+2, y-5);
+    }
+    // X축 연도
+    ctx.textAlign='center';
+    const step = Math.max(1, Math.ceil(n/8));
+    for(let i=0;i<n;i+=step){
+      ctx.fillText("'"+String((startYear+i)%100).padStart(2,'0'), X(i), h-10);
+    }
+
+    // 복리 수익 면적 (원금~총자산 사이)
+    ctx.beginPath();
+    for(let i=0;i<n;i++) i===0?ctx.moveTo(X(i),Yv(d.total[i])):ctx.lineTo(X(i),Yv(d.total[i]));
+    for(let i=n-1;i>=0;i--) ctx.lineTo(X(i),Yv(d.principal[i]));
+    ctx.closePath();
+    const gradFill = ctx.createLinearGradient(0,pad.t,0,h-pad.b);
+    gradFill.addColorStop(0,'rgba(79,209,181,0.22)');
+    gradFill.addColorStop(1,'rgba(79,209,181,0.03)');
+    ctx.fillStyle = gradFill; ctx.fill();
+
+    // 원금 아래 면적 (은은하게)
+    ctx.beginPath();
+    for(let i=0;i<n;i++) i===0?ctx.moveTo(X(i),Yv(d.principal[i])):ctx.lineTo(X(i),Yv(d.principal[i]));
+    ctx.lineTo(X(n-1),h-pad.b); ctx.lineTo(X(0),h-pad.b); ctx.closePath();
+    ctx.fillStyle='rgba(91,141,239,0.06)'; ctx.fill();
+
+    // 목표선
+    const ty = Yv(d.target);
+    ctx.save();
+    ctx.setLineDash([5,5]); ctx.strokeStyle='rgba(232,116,97,0.75)'; ctx.lineWidth=1.2;
+    ctx.beginPath(); ctx.moveTo(pad.l,ty); ctx.lineTo(w-pad.r,ty); ctx.stroke();
+    ctx.restore();
+    ctx.fillStyle='#e87461'; ctx.font='600 10px "IBM Plex Mono",monospace'; ctx.textAlign='right';
+    ctx.fillText('FI '+fmtMoney(d.target), w-pad.r-2, ty-6);
+
+    // 원금선
+    ctx.beginPath();
+    for(let i=0;i<n;i++) i===0?ctx.moveTo(X(i),Yv(d.principal[i])):ctx.lineTo(X(i),Yv(d.principal[i]));
+    ctx.strokeStyle='rgba(91,141,239,0.85)'; ctx.lineWidth=1.6; ctx.stroke();
+
+    // 총자산 곡선 (골드 + 글로우)
+    ctx.save();
+    ctx.shadowColor='rgba(227,180,84,0.55)'; ctx.shadowBlur=12;
+    ctx.beginPath();
+    for(let i=0;i<n;i++) i===0?ctx.moveTo(X(i),Yv(d.total[i])):ctx.lineTo(X(i),Yv(d.total[i]));
+    ctx.strokeStyle='#e3b454'; ctx.lineWidth=2.6; ctx.lineJoin='round'; ctx.stroke();
+    ctx.restore();
+
+    // FI 도달 마커
+    if (d.fiMonth>0){
+      const fy = d.fiMonth/12;
+      const fx = pad.l + cw*(fy/(n-1));
+      const fyv = Yv(d.target);
+      ctx.save();
+      ctx.setLineDash([3,4]); ctx.strokeStyle='rgba(227,180,84,0.5)'; ctx.lineWidth=1;
+      ctx.beginPath(); ctx.moveTo(fx,fyv); ctx.lineTo(fx,h-pad.b); ctx.stroke();
+      ctx.restore();
+      ctx.beginPath(); ctx.arc(fx,fyv,6,0,Math.PI*2);
+      ctx.fillStyle='#e3b454'; ctx.fill();
+      ctx.beginPath(); ctx.arc(fx,fyv,6,0,Math.PI*2);
+      ctx.strokeStyle='#0b1526'; ctx.lineWidth=2.5; ctx.stroke();
+      // 라벨
+      const label = (startYear+Math.ceil(fy))+'년 도달';
+      ctx.font='600 11px "Noto Sans KR",sans-serif';
+      const tw = ctx.measureText(label).width+18;
+      let lx = Math.min(Math.max(fx-tw/2, pad.l), w-pad.r-tw);
+      ctx.fillStyle='#e3b454';
+      const ly = Math.max(fyv-34, pad.t);
+      roundRect(ctx, lx, ly, tw, 21, 10); ctx.fill();
+      ctx.fillStyle='#0b1526'; ctx.textAlign='center';
+      ctx.fillText(label, lx+tw/2, ly+14.5);
+    }
+
+    // 호버 마커
+    if (hoverIdx>=0 && hoverIdx<n){
+      const hx = X(hoverIdx);
+      ctx.strokeStyle='rgba(232,238,248,0.25)'; ctx.lineWidth=1;
+      ctx.beginPath(); ctx.moveTo(hx,pad.t); ctx.lineTo(hx,h-pad.b); ctx.stroke();
+      [[d.total[hoverIdx],'#e3b454'],[d.principal[hoverIdx],'#5b8def']].forEach(([v,c])=>{
+        ctx.beginPath(); ctx.arc(hx,Yv(v),4,0,Math.PI*2);
+        ctx.fillStyle=c; ctx.fill();
+        ctx.strokeStyle='#0b1526'; ctx.lineWidth=2; ctx.stroke();
+      });
+    }
+  }
+
+  function roundRect(c,x,y,w,h,r){
+    c.beginPath();
+    c.moveTo(x+r,y); c.arcTo(x+w,y,x+w,y+h,r); c.arcTo(x+w,y+h,x,y+h,r);
+    c.arcTo(x,y+h,x,y,r); c.arcTo(x,y,x+w,y,r); c.closePath();
+  }
+
+  // ── 호버 툴팁 ──
+  function onMove(e){
+    if (!model) return;
+    const rect = canvas.getBoundingClientRect();
+    const px = (e.touches?e.touches[0].clientX:e.clientX) - rect.left;
+    const pad={l:8,r:14};
+    const cw = rect.width-pad.l-pad.r;
+    const idx = Math.round((px-pad.l)/cw*(model.total.length-1));
+    if (idx<0||idx>=model.total.length){ onLeave(); return; }
+    hoverIdx = idx;
+    draw(model);
+    const gain = model.total[idx]-model.principal[idx];
+    tooltip.innerHTML =
+      '<div class="tt-year">'+(startYear+idx)+' · '+idx+'년차</div>'+
+      '<div class="tt-row"><span>총 자산</span><b>'+fmtMoney(model.total[idx])+'</b></div>'+
+      '<div class="tt-row"><span>원금</span><b>'+fmtMoney(model.principal[idx])+'</b></div>'+
+      '<div class="tt-row"><span>복리 수익</span><b style="color:var(--teal)">'+fmtMoney(gain)+'</b></div>';
+    tooltip.style.opacity = 1;
+    const tx = Math.min(Math.max(px+14, 0), rect.width-170);
+    tooltip.style.left = tx+'px';
+    tooltip.style.top = '18px';
+  }
+  function onLeave(){ hoverIdx=-1; tooltip.style.opacity=0; if(model) draw(model); }
+  canvas.addEventListener('mousemove', onMove);
+  canvas.addEventListener('touchmove', onMove, {passive:true});
+  canvas.addEventListener('mouseleave', onLeave);
+  canvas.addEventListener('touchend', onLeave);
+
+  // ── 메인 루프 ──
+  function update(){
+    model = compute();
+    updateLabels(model);
+    draw(model);
+  }
+  Object.values(ranges).forEach(r=>r.addEventListener('input', update));
+  window.addEventListener('resize', ()=>{ if(model) draw(model); });
+  update();
+})();
+</script>
+</body>
+</html>
